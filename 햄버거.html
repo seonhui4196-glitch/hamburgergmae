@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>서본결 햄버거 만들기</title>
+    <style>
+        body { font-family: 'Nanum Gothic', sans-serif; background-color: #f8f9fa; display: flex; flex-direction: column; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
+        h1 { color: #2c3e50; margin-bottom: 5px; }
+        #level-indicator { font-size: 1.2em; font-weight: bold; color: #e67e22; margin-bottom: 20px; background: #fff; padding: 8px 25px; border-radius: 30px; border: 2px solid #f39c12; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        
+        #game-container { display: flex; gap: 40px; justify-content: center; align-items: flex-start; width: 100%; max-width: 1200px; }
+        
+        #sentences-container { flex: 1; background-color: #ffffff; padding: 25px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); border: 3px solid #dee2e6; min-height: 500px; }
+        .sentence { background-color: #fff; border: 2px solid #ecf0f1; padding: 18px; margin-bottom: 15px; border-radius: 12px; cursor: grab; font-size: 1.1em; line-height: 1.5; transition: 0.3s; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .sentence:hover { border-color: #3498db; background-color: #ebf5fb; transform: translateY(-2px); }
+        .sentence.dragging { opacity: 0.3; }
+
+        #hamburger-container { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 10px; position: sticky; top: 20px; }
+        .drop-zone { width: 450px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; color: white; text-shadow: 1px 1px 3px rgba(0,0,0,0.7); transition: 0.4s; padding: 20px; box-sizing: border-box; }
+        
+        #bun-top { min-height: 110px; background-color: #f39c12; border-radius: 90px 90px 15px 15px; border: 5px dashed #d35400; }
+        #patty { min-height: 180px; background-color: #6d4c41; border-radius: 25px; border: 5px dashed #3e2723; }
+        #bun-bottom { min-height: 100px; background-color: #f39c12; border-radius: 15px 15px 70px 70px; border: 5px dashed #d35400; }
+
+        .drop-zone.hover { background-color: #f1c40f !important; border-style: solid; color: #2c3e50; text-shadow: none; }
+        .drop-zone.correct { border: 5px solid #27ae60; background-color: #2ecc71 !important; text-shadow: none; color: #fff; }
+        .in-bun-text { margin: 8px 0; font-size: 1em; line-height: 1.4; font-weight: bold; background: rgba(0,0,0,0.2); padding: 8px; border-radius: 8px; width: 95%; box-sizing: border-box; }
+
+        #message-area { margin-top: 30px; font-size: 1.5em; font-weight: bold; height: 40px; }
+        .success { color: #27ae60; }
+        .error { color: #e74c3c; }
+        #next-btn { margin-top: 20px; padding: 18px 60px; font-size: 1.3em; background-color: #2c3e50; color: white; border: none; border-radius: 40px; cursor: pointer; display: none; box-shadow: 0 6px 0 #1a252f; font-weight: bold; transition: 0.2s; }
+        #next-btn:hover { background-color: #34495e; }
+        #next-btn:active { transform: translateY(3px); box-shadow: 0 3px 0 #1a252f; }
+    </style>
+</head>
+<body>
+
+    <h1>🍔 서본결 햄버거 만들기 🍔</h1>
+    <div id="level-indicator">1단계</div>
+
+    <div id="game-container">
+        <div id="sentences-container"></div>
+
+        <div id="hamburger-container">
+            <div id="bun-top" class="drop-zone" data-accept="서론">서론<br>(문제 제기 및 주장 밝히기)</div>
+            <div id="patty" class="drop-zone" data-accept="본론">본론<br>(주장 펼치기: 이유와 근거)</div>
+            <div id="bun-bottom" class="drop-zone" data-accept="결론">결론<br>(요약 및 강조)</div>
+        </div>
+    </div>
+
+    <div id="message-area"></div>
+    <button id="next-btn" onclick="nextLevel()">다음 단계로! ➔</button>
+
+    <script>
+        const levels = [
+            {
+                title: "1단계: 급식 남기지 않기",
+                sentences: [
+                    { text: "학교 급식에서 발생하는 음식물 쓰레기를 줄이기 위해 음식을 남기지 말아야 한다.", type: "서론" },
+                    { text: "음식을 남기면 소중한 자원이 낭비되고 환경이 오염되기 때문이다.", type: "본론" },
+                    { text: "실제로 음식물 쓰레기 처리 비용으로 연간 수조 원의 예산이 사용되고 있다.", type: "본론" },
+                    { text: "지구를 지키고 경제적 손실을 막기 위해 먹을 만큼만 담는 습관을 기르자.", type: "결론" }
+                ]
+            },
+            {
+                title: "2단계: 수업 중 스마트폰 사용",
+                sentences: [
+                    { text: "많은 어린이가 스마트폰을 쓰지만, 수업 중에는 사용을 자제해야 한다.", type: "서론" },
+                    { text: "스마트폰 알림 소리나 게임이 공부에 집중하는 것을 방해하기 때문이다.", type: "본론" },
+                    { text: "연구 결과에 따르면 스마트폰을 옆에 두는 것만으로도 집중력이 20% 떨어진다고 한다.", type: "본론" },
+                    { text: "학습권을 보장받고 깊이 있는 공부를 위해 수업 시간에는 스마트폰을 잠시 꺼두자.", type: "결론" }
+                ]
+            },
+            {
+                title: "3단계: 일회용품 줄이기",
+                sentences: [
+                    { text: "편리하다는 이유로 쓰이는 일회용품 사용을 이제는 반드시 줄여야 한다.", type: "서론" },
+                    { text: "한 번 쓰고 버려진 플라스틱은 썩지 않아 동식물의 생명을 위협하기 때문이다.", type: "본론" },
+                    { text: "환경부 통계에 따르면 일회용 컵의 재활용률은 5% 미만에 불과한 실정이다.", type: "본론" },
+                    { text: "미래 세대에게 깨끗한 지구를 물려주기 위해 텀블러와 장바구니를 생활화하자.", type: "결론" }
+                ]
+            },
+            {
+                title: "4단계: 운동장 사용 규칙",
+                sentences: [
+                    { text: "모두가 안전하게 운동장을 사용하기 위해 저학년과 고학년의 시간을 나누어야 한다.", type: "서론" },
+                    { text: "좁은 공간에 많은 학생이 섞여 있으면 부딪히는 안전사고가 발생하기 쉽기 때문이다.", type: "본론" },
+                    { text: "작년 학교 안전사고 분석 자료를 보면 운동장 충돌 사고의 60%가 쉬는 시간에 집중되었다.", type: "본론" },
+                    { text: "안전한 학교 문화를 만들기 위해 운동장 사용 시간표를 지키는 배려가 필요하다.", type: "결론" }
+                ]
+            },
+            {
+                title: "5단계: 독서의 생활화",
+                sentences: [
+                    { text: "생각하는 힘을 기르기 위해 매일 20분씩 꾸준히 책을 읽는 습관을 지니자.", type: "서론" },
+                    { text: "독서는 다양한 간접 경험을 통해 세상을 보는 넓은 시야를 갖게 해주기 때문이다.", type: "본론" },
+                    { text: "매일 독서하는 학생이 그렇지 않은 학생보다 어휘력 점수가 평균 15점 높다는 조사 결과가 있다.", type: "본론" },
+                    { text: "스스로 생각하는 힘을 가진 멋진 사람이 되기 위해 오늘부터 책과 친해지자.", type: "결론" }
+                ]
+            }
+        ];
+
+        let currentLevel = 0;
+        let correctInLevel = 0;
+
+        const container = document.getElementById('sentences-container');
+        const zones = document.querySelectorAll('.drop-zone');
+        const nextBtn = document.getElementById('next-btn');
+        const msg = document.getElementById('message-area');
+
+        function initLevel() {
+            const level = levels[currentLevel];
+            document.getElementById('level-indicator').innerText = level.title;
+            container.innerHTML = '';
+            correctInLevel = 0;
+            nextBtn.style.display = 'none';
+            msg.innerText = '';
+            
+            zones.forEach(zone => {
+                zone.classList.remove('correct');
+                zone.style.height = 'auto';
+                const type = zone.getAttribute('data-accept');
+                if (type === '서론') zone.innerHTML = '서론<br>(문제 제기 및 주장 밝히기)';
+                else if (type === '본론') zone.innerHTML = '본론<br>(주장 펼치기: 이유와 근거)';
+                else zone.innerHTML = '결론<br>(요약 및 강조)';
+            });
+
+            const shuffled = [...level.sentences].sort(() => Math.random() - 0.5);
+            shuffled.forEach((s, index) => {
+                const div = document.createElement('div');
+                div.className = 'sentence';
+                div.draggable = true;
+                div.innerText = s.text;
+                div.id = 's-' + index;
+                div.dataset.type = s.type;
+                
+                div.addEventListener('dragstart', e => {
+                    e.dataTransfer.setData('text', e.target.id);
+                    div.classList.add('dragging');
+                });
+                div.addEventListener('dragend', () => div.classList.remove('dragging'));
+                container.appendChild(div);
+            });
+        }
+
+        zones.forEach(zone => {
+            zone.addEventListener('dragover', e => e.preventDefault());
+            zone.addEventListener('dragenter', () => zone.classList.add('hover'));
+            zone.addEventListener('dragleave', () => zone.classList.remove('hover'));
+            
+            zone.addEventListener('drop', e => {
+                e.preventDefault();
+                zone.classList.remove('hover');
+                const id = e.dataTransfer.getData('text');
+                const el = document.getElementById(id);
+                if(!el) return;
+                
+                if (el.dataset.type === zone.dataset.accept) {
+                    if (zone.innerText.includes('(')) zone.innerHTML = '';
+                    const p = document.createElement('p');
+                    p.className = 'in-bun-text';
+                    p.innerText = el.innerText;
+                    zone.appendChild(p);
+                    
+                    if(zone.dataset.accept !== '본론' || zone.querySelectorAll('.in-bun-text').length === 2) {
+                        zone.classList.add('correct');
+                    }
+                    
+                    el.remove();
+                    correctInLevel++;
+                    showMsg("정확한 논리 구조입니다! ✨", "success");
+                    
+                    if (correctInLevel === levels[currentLevel].sentences.length) {
+                        showMsg("🍔 맛있는 서본결 햄버거가 완성되었습니다!", "success");
+                        nextBtn.style.display = 'block';
+                    }
+                } else {
+                    showMsg("앗! 이 문장의 성격과 맞지 않는 칸이에요. ⛔", "error");
+                }
+            });
+        });
+
+        function showMsg(text, cls) {
+            msg.innerText = text;
+            msg.className = cls;
+        }
+
+        function nextLevel() {
+            currentLevel++;
+            if (currentLevel < levels.length) {
+                initLevel();
+            } else {
+                alert("🎊 축하합니다! 모든 단계의 햄버거를 정복했습니다!");
+                currentLevel = 0;
+                initLevel();
+            }
+        }
+
+        initLevel();
+    </script>
+</body>
+</html>
